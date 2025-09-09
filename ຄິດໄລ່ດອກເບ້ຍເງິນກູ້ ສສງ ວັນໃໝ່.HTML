@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ການຄິດໄລ່ສິນເຊື່ອ ສສງ ວັນໃໝ່</title>
+    <!-- Add base tag for mobile apps to handle asset paths correctly -->
+    <base href="./">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Phetsarath OT', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">ການຄິດໄລ່ສິນເຊື່ອ ສສງ ວັນໃໝ່</h1>
+
+        <!-- Loan Input Form -->
+        <form id="loan-form" class="space-y-6">
+            <div>
+                <label for="loan-amount" class="block text-sm font-medium text-gray-700 mb-1">ຍອດເງິນກູ້ຢືມ (₭)</label>
+                <!-- Changed input type to text for formatting -->
+                <input type="text" id="loan-amount" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <div>
+                <label for="annual-interest-rate" class="block text-sm font-medium text-gray-700 mb-1">ອັດຕາດອກເບ້ຍຕໍ່ປີ (%)</label>
+                <input type="number" id="annual-interest-rate" step="0.01" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <div>
+                <label for="loan-term" class="block text-sm font-medium text-gray-700 mb-1">ໄລຍະເວລາເງິນກູ້ (ເດືອນ)</label>
+                <input type="number" id="loan-term" required class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <div>
+                <label for="loan-date" class="block text-sm font-medium text-gray-700 mb-1">ວັນທີກູ້</label>
+                <input type="date" id="loan-date" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <div>
+                <label for="calculation-method" class="block text-sm font-medium text-gray-700 mb-1">ວິທີການຄິດໄລ່</label>
+                <select id="calculation-method" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    <option value="declining_balance">ຕົ້ນທຶນແບ່ງງວດຊຳລະ</option>
+                    <option value="final_principal">ຊຳລະຕົ້ນທຶນງວດສຸດທ້າຍ</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-200 shadow-md">ຄິດໄລ່</button>
+        </form>
+
+        <!-- Loan Summary and Schedule -->
+        <div id="results" class="hidden mt-8 space-y-4">
+            <h2 class="text-2xl font-semibold text-gray-800 text-center">ສະຫຼຸບ</h2>
+            <div class="grid md:grid-cols-3 gap-4 text-center">
+                <div class="bg-blue-50 p-4 rounded-lg shadow-sm">
+                    <p class="text-sm font-medium text-gray-600">ວັນທີກູ້</p>
+                    <p id="loan-date-display" class="text-xl font-bold text-gray-800">N/A</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg shadow-sm">
+                    <p class="text-sm font-medium text-gray-600">ການຊຳລະລາຍເດືອນ</p>
+                    <p id="monthly-payment" class="text-xl font-bold text-blue-600">0</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg shadow-sm">
+                    <p class="text-sm font-medium text-gray-600">ຍອດເງິນທີ່ຕ້ອງຈ່າຍຄືນທັງໝົດ</p>
+                    <p id="total-repayment" class="text-xl font-bold text-blue-600">0</p>
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 text-center mb-4">ຕາຕະລາງການຊຳລະຄືນ</h2>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal rounded-lg">
+                            <th class="py-3 px-3 text-left rounded-tl-lg">ເດືອນ</th>
+                            <th class="py-3 px-3 text-left">ວັນທີຄົບກຳນົດ</th>
+                            <th class="py-3 px-3 text-left">ຈຳນວນວັນ</th>
+                            <th class="py-3 px-3 text-left">ຕົ້ນທຶນຕ້ອງຈ່າຍ</th>
+                            <th class="py-3 px-3 text-left">ດອກເບ້ຍ</th>
+                            <th class="py-3 px-3 text-left">ລວມຕົ້ນທຶນ+ດອກເບ້ຍຕ້ອງຈ່າຍ</th>
+                            <th class="py-3 px-3 text-left rounded-tr-lg">ຍອດເງິນກູ້ຍັງເຫຼືອ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="schedule-body" class="text-gray-600 text-sm font-light">
+                        <!-- Schedule rows will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="error-message" class="hidden mt-4 text-center text-red-500">
+            ກະລຸນາໃສ່ຂໍ້ມູນທີ່ຖືກຕ້ອງໃນທຸກຊ່ອງ.
+        </div>
+    </div>
+
+    <script>
+        // Event listener for real-time formatting of the loan amount
+        document.getElementById('loan-amount').addEventListener('input', function(e) {
+            // Get the current value and remove all non-digit characters
+            const value = this.value.replace(/[^\d]/g, '');
+            if (value) {
+                // Convert to a number, format with thousands separator, and update the input field
+                this.value = parseInt(value, 10).toLocaleString('en-US');
+            } else {
+                this.value = '';
+            }
+        });
+
+        document.getElementById('loan-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Get input values, removing commas from the formatted loan amount
+            const loanAmountString = document.getElementById('loan-amount').value.replace(/,/g, '');
+            const loanAmount = parseFloat(loanAmountString);
+            const annualInterestRate = parseFloat(document.getElementById('annual-interest-rate').value);
+            const loanTerm = parseInt(document.getElementById('loan-term').value);
+            const calculationMethod = document.getElementById('calculation-method').value;
+            const loanDate = document.getElementById('loan-date').value;
+
+            const resultsDiv = document.getElementById('results');
+            const errorDiv = document.getElementById('error-message');
+
+            // Validate inputs
+            if (isNaN(loanAmount) || isNaN(annualInterestRate) || isNaN(loanTerm) || loanAmount <= 0 || annualInterestRate < 0 || loanTerm <= 0) {
+                errorDiv.classList.remove('hidden');
+                resultsDiv.classList.add('hidden');
+                return;
+            }
+
+            errorDiv.classList.add('hidden');
+            resultsDiv.classList.remove('hidden');
+
+            // Format numbers to two decimal places and add thousands separators
+            const formatNumber = (num) => new Intl.NumberFormat('lo-LA', { style: 'currency', currency: 'LAK', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+            const formatDate = (dateString) => {
+                if (!dateString) return 'N/A';
+                const date = new Date(dateString);
+                return new Intl.DateTimeFormat('lo-LA').format(date);
+            };
+
+            // Display loan date
+            document.getElementById('loan-date-display').textContent = formatDate(loanDate);
+
+            const annualInterestRateDecimal = annualInterestRate / 100;
+            const monthlyInterestRate = annualInterestRateDecimal / 12;
+            let totalRepayment = 0;
+            let totalInterest = 0;
+            const scheduleBody = document.getElementById('schedule-body');
+            scheduleBody.innerHTML = '';
+            let remainingBalance = loanAmount;
+            
+            let monthlyPaymentSummary = 0;
+
+            if (calculationMethod === 'declining_balance') {
+                // Calculation for declining balance (Principal installment)
+                const fixedPrincipalPayment = Math.ceil((loanAmount / loanTerm) / 1000) * 1000;
+                let firstMonthPayment = 0;
+                let lastMonthPayment = 0;
+                let currentDate = new Date(loanDate);
+                let initialDay = currentDate.getDate();
+
+                for (let i = 1; i <= loanTerm; i++) {
+                    // Adjust date for month-end payments
+                    let dueDate = new Date(currentDate);
+                    dueDate.setMonth(dueDate.getMonth() + 1);
+                    if (dueDate.getDate() !== initialDay) {
+                        dueDate.setDate(0);
+                    }
+
+                    const daysInMonth = (dueDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24);
+                    const interestPayment = Math.ceil((remainingBalance * annualInterestRateDecimal * daysInMonth / 360) / 1000) * 1000;
+                    
+                    const principalPayment = (i === loanTerm) ? remainingBalance : fixedPrincipalPayment; // adjust last principal
+                    const monthlyPayment = principalPayment + interestPayment;
+                    const newBalance = remainingBalance - principalPayment;
+
+                    if (i === 1) {
+                        firstMonthPayment = monthlyPayment;
+                    }
+                    if (i === loanTerm) {
+                        lastMonthPayment = monthlyPayment;
+                    }
+
+                    totalInterest += interestPayment;
+                    totalRepayment += monthlyPayment;
+
+                    const row = `
+                        <tr class="bg-white border-b border-gray-200 hover:bg-gray-100">
+                            <td class="py-3 px-3 text-left whitespace-nowrap">${i}</td>
+                            <td class="py-3 px-3 text-left">${formatDate(dueDate.toISOString().slice(0, 10))}</td>
+                            <td class="py-3 px-3 text-left">${Math.round(daysInMonth)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(principalPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(interestPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(monthlyPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(Math.max(0, newBalance))}</td>
+                        </tr>
+                    `;
+                    scheduleBody.innerHTML += row;
+                    remainingBalance = newBalance;
+                    currentDate = dueDate;
+                }
+                
+                monthlyPaymentSummary = `ຈາກ ${formatNumber(firstMonthPayment)} ຫາ ${formatNumber(lastMonthPayment)}`;
+
+            } else if (calculationMethod === 'final_principal') {
+                // Calculation for final principal payment
+                let monthlyInterest = 0;
+                let firstMonthPayment = 0;
+                let lastMonthPayment = 0;
+                let currentDate = new Date(loanDate);
+                let initialDay = currentDate.getDate();
+                
+                for (let i = 1; i <= loanTerm; i++) {
+                    // Adjust date for month-end payments
+                    let dueDate = new Date(currentDate);
+                    dueDate.setMonth(dueDate.getMonth() + 1);
+                    if (dueDate.getDate() !== initialDay) {
+                        dueDate.setDate(0);
+                    }
+                    const daysInMonth = (dueDate.getTime() - currentDate.getTime()) / (1000 * 60 * 60 * 24);
+                    
+                    let principalPayment = 0;
+                    const interestPayment = Math.ceil((loanAmount * annualInterestRateDecimal * daysInMonth / 360) / 1000) * 1000;
+                    
+                    if (i === loanTerm) {
+                        principalPayment = remainingBalance;
+                        lastMonthPayment = principalPayment + interestPayment;
+                    }
+
+                    const monthlyPayment = principalPayment + interestPayment;
+                    const newBalance = remainingBalance - principalPayment;
+                    
+                    totalInterest += interestPayment;
+                    totalRepayment += monthlyPayment;
+
+                    if (i === 1) {
+                         firstMonthPayment = monthlyPayment;
+                    }
+
+                    const row = `
+                        <tr class="bg-white border-b border-gray-200 hover:bg-gray-100">
+                            <td class="py-3 px-3 text-left whitespace-nowrap">${i}</td>
+                            <td class="py-3 px-3 text-left">${formatDate(dueDate.toISOString().slice(0, 10))}</td>
+                            <td class="py-3 px-3 text-left">${Math.round(daysInMonth)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(principalPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(interestPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(monthlyPayment)}</td>
+                            <td class="py-3 px-3 text-left">${formatNumber(Math.max(0, newBalance))}</td>
+                        </tr>
+                    `;
+                    scheduleBody.innerHTML += row;
+                    remainingBalance = newBalance;
+                    currentDate = dueDate;
+                }
+                monthlyPaymentSummary = `₭${formatNumber(firstMonthPayment)} (ເດືອນ 1 ຫາ ${loanTerm-1}) ແລະ ₭${formatNumber(lastMonthPayment)} (ເດືອນສຸດທ້າຍ)`;
+            }
+
+            // Display summary results
+            document.getElementById('monthly-payment').textContent = monthlyPaymentSummary;
+            document.getElementById('total-repayment').textContent = formatNumber(totalRepayment);
+            document.getElementById('total-interest').textContent = formatNumber(totalInterest);
+        });
+    </script>
+</body>
+</html>
